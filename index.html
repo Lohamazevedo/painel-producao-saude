@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Produção de Serviços de Saúde</title>
+    
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --accent: #0d9488;
+            --accent-light: #ccfbf1;
+            --accent-dark: #115e59;
+            --border: #e2e8f0;
+            --card-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --glass-blur: blur(12px);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #111827;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #2dd4bf;
+            --accent-light: #134e4a;
+            --accent-dark: #115e59;
+            --border: #1f2937;
+            --card-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
+            --glass-bg: rgba(17, 24, 39, 0.7);
+            --glass-border: rgba(31, 41, 55, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: var(--transition);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Glassmorphism Background Pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(13, 148, 136, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(45, 212, 191, 0.08) 0%, transparent 40%);
+            pointer-events: none;
+        }
+
+        header {
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 1.5rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .header-title i {
+            font-size: 2.2rem;
+            color: var(--accent);
+            background: var(--accent-light);
+            padding: 0.6rem;
+            border-radius: 1rem;
+            transition: var(--transition);
+        }
+
+        .header-title h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--text-primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-title p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .theme-toggle {
+            background: var(--accent-light);
+            border: none;
+            color: var(--accent);
+            padding: 0.8rem;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: var(--transition);
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1) rotate(15deg);
+        }
+
+        main {
+            padding: 2rem;
+            flex-grow: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* Filter Controls */
+        .filters-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .filter-control {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            outline: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+        }
+
+        .filter-control:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-light);
+        }
+
+        /* KPI Cards Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .kpi-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent);
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08);
+        }
+
+        .kpi-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .kpi-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .kpi-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            transition: var(--transition);
+        }
+
+        .kpi-icon {
+            font-size: 2rem;
+            color: var(--accent);
+            background: var(--accent-light);
+            padding: 1rem;
+            border-radius: 1rem;
+            transition: var(--transition);
+        }
+
+        /* Charts Row */
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .chart-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            min-height: 400px;
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .chart-title i {
+            color: var(--accent);
+        }
+
+        .chart-container {
+            position: relative;
+            flex-grow: 1;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Data Table Section */
+        .table-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .search-container {
+            position: relative;
+            max-width: 350px;
+            width: 100%;
+        }
+
+        .search-input {
+            width: 100%;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            border-radius: 0.75rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .search-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-light);
+        }
+
+        .search-container i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background: var(--bg-primary);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.95rem;
+            transition: var(--transition);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: var(--accent-light);
+            color: var(--text-primary);
+        }
+
+        .badge-proc {
+            background: var(--accent-light);
+            color: var(--accent);
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+
+        /* Pagination */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .pagination-info {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .pagination-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .page-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .page-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        footer {
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
+            border-top: 1px solid var(--glass-border);
+            padding: 1.5rem;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">
+            <i class="fa-solid fa-chart-line"></i>
+            <div>
+                <h1>Painel de Produção de Serviços de Saúde</h1>
+                <p>Secretaria Municipal de Saúde | Relatório Auditado de Produção</p>
+            </div>
+        </div>
+        <div class="header-controls">
+            <button class="theme-toggle" id="themeBtn" title="Alternar tema">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <!-- Filtros -->
+        <section class="filters-card">
+            <div class="filter-group">
+                <label for="compFilter"><i class="fa-solid fa-calendar-days"></i> Competência (Mês)</label>
+                <select id="compFilter" class="filter-control">
+                    <option value="all">Todas as Competências</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="provFilter"><i class="fa-solid fa-hospital"></i> Prestador / Hospital</label>
+                <select id="provFilter" class="filter-control">
+                    <option value="all">Todos os Prestadores</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- KPI Grid -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-info">
+                    <span class="kpi-title">Procedimentos Totais</span>
+                    <span class="kpi-value" id="kpiProcedures">0</span>
+                </div>
+                <i class="fa-solid fa-clipboard-list kpi-icon"></i>
+            </div>
+            
+            <div class="kpi-card" style="--accent: #2563eb; --accent-light: #dbeafe;">
+                <div class="kpi-info">
+                    <span class="kpi-title">Faturamento Total</span>
+                    <span class="kpi-value" id="kpiBilling">R$ 0,00</span>
+                </div>
+                <i class="fa-solid fa-hand-holding-dollar kpi-icon"></i>
+            </div>
+            
+            <div class="kpi-card" style="--accent: #d97706; --accent-light: #fef3c7;">
+                <div class="kpi-info">
+                    <span class="kpi-title">Valor Médio / Proc.</span>
+                    <span class="kpi-value" id="kpiAverage">R$ 0,00</span>
+                </div>
+                <i class="fa-solid fa-scale-balanced kpi-icon"></i>
+            </div>
+            
+            <div class="kpi-card" style="--accent: #8b5cf6; --accent-light: #ede9fe;">
+                <div class="kpi-info">
+                    <span class="kpi-title">Prestadores Ativos</span>
+                    <span class="kpi-value" id="kpiProviders">0</span>
+                </div>
+                <i class="fa-solid fa-hospital-user kpi-icon"></i>
+            </div>
+        </section>
+
+        <!-- Gráficos Row -->
+        <section class="charts-row">
+            <div class="chart-card">
+                <div class="chart-title">
+                    <i class="fa-solid fa-chart-area"></i> Evolução Mensal do Faturamento
+                </div>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <div class="chart-title">
+                    <i class="fa-solid fa-chart-pie"></i> Participação no Faturamento por Prestador
+                </div>
+                <div class="chart-container">
+                    <canvas id="shareChart"></canvas>
+                </div>
+            </div>
+        </section>
+        
+        <section class="charts-row">
+            <div class="chart-card" style="min-height: 350px;">
+                <div class="chart-title">
+                    <i class="fa-solid fa-chart-bar"></i> Quantidade de Procedimentos por Prestador
+                </div>
+                <div class="chart-container">
+                    <canvas id="countChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tabela -->
+        <section class="table-card">
+            <div class="table-header">
+                <div class="chart-title">
+                    <i class="fa-solid fa-database"></i> Detalhamento dos Procedimentos Faturados
+                </div>
+                <div class="search-container">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="searchInput" class="search-input" placeholder="Buscar por AIH, código ou prestador...">
+                </div>
+            </div>
+            
+            <div class="table-wrapper">
+                <table id="detailsTable">
+                    <thead>
+                        <tr>
+                            <th>Competência</th>
+                            <th>Prestador</th>
+                            <th>AIH</th>
+                            <th>Procedimento</th>
+                            <th>Descrição</th>
+                            <th style="text-align: right;">Valor (R$)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Linhas dinâmicas -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="pagination-container">
+                <div class="pagination-info" id="paginationInfo">
+                    Mostrando 0 a 0 de 0 registros
+                </div>
+                <div class="pagination-buttons" id="paginationButtons">
+                    <!-- Botões de paginação dinâmicos -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Secretaria Municipal de Saúde. Painel desenvolvido com auditoria automatizada para suporte à tomada de decisões do Secretário de Saúde.</p>
+    </footer>
+
+    <script>
+        // Dados originais injetados pelo Python
+        const rawData = [{"competence": "09/2025", "cnes": "2287250", "aih": "3325500504953", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500504975", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500504986", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505008", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505019", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505030", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505063", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505074", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505085", "proc": "UNKNOWN", "desc": "Outros Procedimentos Cirúrgicos", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505118", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505130", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505140", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505151", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505162", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505173", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505184", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505195", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505228", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505129", "proc": "0407040064", "desc": "Outros Procedimentos Cirúrgicos", "val": 1705.46, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505217", "proc": "0407040064", "desc": "Outros Procedimentos Cirúrgicos", "val": 1705.46, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500504997", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 1377.94, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505041", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 1377.94, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505052", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 1377.94, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505107", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 1377.94, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505206", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 1377.94, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500504964", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 971.98, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505020", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 971.98, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287250", "aih": "3325500505096", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 971.98, "provider": "SOCIEDADE PORTUGUESA DE BENEFICENCIA"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500506075", "proc": "0403020115", "desc": "Outros Procedimentos Cirúrgicos", "val": 1326.46, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505371", "proc": "0403050154", "desc": "Outros Procedimentos Cirúrgicos", "val": 1516.18, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505734", "proc": "0403050154", "desc": "Outros Procedimentos Cirúrgicos", "val": 1516.18, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505350", "proc": "0406010935", "desc": "Outros Procedimentos Cirúrgicos", "val": 21065.39, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505701", "proc": "0406010935", "desc": "Outros Procedimentos Cirúrgicos", "val": 20537.6, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505855", "proc": "0406010935", "desc": "Outros Procedimentos Cirúrgicos", "val": 20609.32, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505239", "proc": "0406020078", "desc": "Outros Procedimentos Cirúrgicos", "val": 428.64, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505382", "proc": "0406020078", "desc": "Outros Procedimentos Cirúrgicos", "val": 436.64, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500381566", "proc": "0406020302", "desc": "Outros Procedimentos Cirúrgicos", "val": 1457.61, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500381731", "proc": "0406020302", "desc": "Outros Procedimentos Cirúrgicos", "val": 1473.61, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505294", "proc": "0406020302", "desc": "Outros Procedimentos Cirúrgicos", "val": 1457.61, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505404", "proc": "0406020302", "desc": "Outros Procedimentos Cirúrgicos", "val": 1465.61, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505448", "proc": "0406020302", "desc": "Outros Procedimentos Cirúrgicos", "val": 2349.7, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500500538", "proc": "0406020302", "desc": "Outros Procedimentos Cirúrgicos", "val": 1457.61, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "33255005055", "proc": "0406020302", "desc": "Outros Procedimentos Cirúrgicos", "val": 1457.61, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500500090", "proc": "0900020302", "desc": "Outros Procedimentos Cirúrgicos", "val": 1731.02, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505900", "proc": "0408020302", "desc": "Outros Procedimentos Cirúrgicos", "val": 1457.81, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505998", "proc": "0406020302", "desc": "Outros Procedimentos Cirúrgicos", "val": 1465.61, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325336000000", "proc": "UNKNOWN", "desc": "Outros Procedimentos Cirúrgicos", "val": 7451.61, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3320000000995", "proc": "0900030022", "desc": "Outros Procedimentos Cirúrgicos", "val": 1457.01, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "352000000022", "proc": "0406030030", "desc": "Outros Procedimentos Cirúrgicos", "val": 1457.61, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "332000050587", "proc": "0406030030", "desc": "Outros Procedimentos Cirúrgicos", "val": 1465.61, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505415", "proc": "0407010211", "desc": "Outros Procedimentos Cirúrgicos", "val": 1473.61, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505240", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 8638.35, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505261", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 8651.02, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505349", "proc": "UNKNOWN", "desc": "Outros Procedimentos Cirúrgicos", "val": 8651.02, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505460", "proc": "UNKNOWN", "desc": "Outros Procedimentos Cirúrgicos", "val": 5000.62, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505514", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 5749.89, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "332350050529", "proc": "0907030034", "desc": "Outros Procedimentos Cirúrgicos", "val": 1904.24, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505635", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505723", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 2002.24, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505767", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1984.9, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505822", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1882.9, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505844", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1992.9, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505910", "proc": "0907050034", "desc": "Outros Procedimentos Cirúrgicos", "val": 1984.9, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505987", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1994.24, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505778", "proc": "0407040080", "desc": "Outros Procedimentos Cirúrgicos", "val": 1992.9, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505932", "proc": "0407040080", "desc": "Outros Procedimentos Cirúrgicos", "val": 1992.9, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505492", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 555.92, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505283", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 547.92, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505305", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1377.94, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505316", "proc": "0408060484", "desc": "Outros Procedimentos Cirúrgicos", "val": 809.8, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505459", "proc": "0408060484", "desc": "Outros Procedimentos Cirúrgicos", "val": 421.3, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505591", "proc": "0408060484", "desc": "Outros Procedimentos Cirúrgicos", "val": 421.3, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505802", "proc": "0408060484", "desc": "Outros Procedimentos Cirúrgicos", "val": 429.3, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505756", "proc": "0408060484", "desc": "Outros Procedimentos Cirúrgicos", "val": 421.3, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505965", "proc": "0408060484", "desc": "Outros Procedimentos Cirúrgicos", "val": 429.3, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500508064", "proc": "0408080484", "desc": "Outros Procedimentos Cirúrgicos", "val": 421.3, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505426", "proc": "0409000058", "desc": "Outros Procedimentos Cirúrgicos", "val": 443.65, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505679", "proc": "0409060038", "desc": "Outros Procedimentos Cirúrgicos", "val": 459.66, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505976", "proc": "0409060038", "desc": "Outros Procedimentos Cirúrgicos", "val": 443.66, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505657", "proc": "0409060135", "desc": "Outros Procedimentos Cirúrgicos", "val": 907.93, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505437", "proc": "0415010012", "desc": "Outros Procedimentos Cirúrgicos", "val": 715.54, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505888", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 13445.24, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505327", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 12911.0, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505338", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 2505.87, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505360", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 14620.43, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505393", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 3078.89, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505503", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 3944.47, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505580", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 6408.37, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505646", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 3488.25, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505668", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 3944.47, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505680", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 3944.47, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505789", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 3944.47, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505790", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 3944.47, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500506009", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 3958.48, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500506020", "proc": "0415020050", "desc": "Outros Procedimentos Cirúrgicos", "val": 2505.87, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505481", "proc": "0416010172", "desc": "Outros Procedimentos Cirúrgicos", "val": 1056.42, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505250", "proc": "0416060013", "desc": "Outros Procedimentos Cirúrgicos", "val": 1808.69, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500505899", "proc": "0416060013", "desc": "Outros Procedimentos Cirúrgicos", "val": 1816.69, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500506042", "proc": "0416060013", "desc": "Outros Procedimentos Cirúrgicos", "val": 1808.69, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287447", "aih": "3325500506097", "proc": "0416060064", "desc": "Outros Procedimentos Cirúrgicos", "val": 5427.43, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506780", "proc": "0401020118", "desc": "Outros Procedimentos Cirúrgicos", "val": 632.22, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506801", "proc": "0401020118", "desc": "Outros Procedimentos Cirúrgicos", "val": 535.02, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506823", "proc": "0401020118", "desc": "Outros Procedimentos Cirúrgicos", "val": 761.82, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506834", "proc": "0401020118", "desc": "Outros Procedimentos Cirúrgicos", "val": 2261.26, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506856", "proc": "0403010098", "desc": "Outros Procedimentos Cirúrgicos", "val": 3005.13, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506790", "proc": "0407010220", "desc": "Outros Procedimentos Cirúrgicos", "val": 2617.15, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506845", "proc": "0407010220", "desc": "Outros Procedimentos Cirúrgicos", "val": 1228.46, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506812", "proc": "0407030123", "desc": "Outros Procedimentos Cirúrgicos", "val": 3352.93, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506867", "proc": "0407040161", "desc": "Outros Procedimentos Cirúrgicos", "val": 1274.38, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506878", "proc": "0408040262", "desc": "Outros Procedimentos Cirúrgicos", "val": 4101.47, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506889", "proc": "0408040262", "desc": "Outros Procedimentos Cirúrgicos", "val": 12173.51, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506890", "proc": "0408040262", "desc": "Outros Procedimentos Cirúrgicos", "val": 1842.24, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506900", "proc": "0408040262", "desc": "Outros Procedimentos Cirúrgicos", "val": 2305.13, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506911", "proc": "0408040262", "desc": "Outros Procedimentos Cirúrgicos", "val": 1382.65, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506922", "proc": "0408040262", "desc": "Outros Procedimentos Cirúrgicos", "val": 6089.57, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506933", "proc": "0408060174", "desc": "Outros Procedimentos Cirúrgicos", "val": 717.6, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506944", "proc": "0408060174", "desc": "Outros Procedimentos Cirúrgicos", "val": 1290.84, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506955", "proc": "0408060328", "desc": "Outros Procedimentos Cirúrgicos", "val": 353.82, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506966", "proc": "0408060344", "desc": "Outros Procedimentos Cirúrgicos", "val": 776.67, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506977", "proc": "0408060360", "desc": "Outros Procedimentos Cirúrgicos", "val": 303.34, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506988", "proc": "0408060360", "desc": "Outros Procedimentos Cirúrgicos", "val": 303.34, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500506999", "proc": "0408060360", "desc": "Outros Procedimentos Cirúrgicos", "val": 443.76, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500507000", "proc": "0408060360", "desc": "Outros Procedimentos Cirúrgicos", "val": 919.31, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500507010", "proc": "0408060360", "desc": "Outros Procedimentos Cirúrgicos", "val": 443.76, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500507021", "proc": "0408060450", "desc": "Outros Procedimentos Cirúrgicos", "val": 2605.91, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500507043", "proc": "0414020413", "desc": "Outros Procedimentos Cirúrgicos", "val": 656.68, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500507054", "proc": "0414020413", "desc": "Outros Procedimentos Cirúrgicos", "val": 656.68, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500438557", "proc": "0415010012", "desc": "Outros Procedimentos Cirúrgicos", "val": 2380.3, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500507065", "proc": "0415010012", "desc": "Outros Procedimentos Cirúrgicos", "val": 3466.65, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500507076", "proc": "0415010012", "desc": "Outros Procedimentos Cirúrgicos", "val": 6003.29, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500507087", "proc": "0415010012", "desc": "Outros Procedimentos Cirúrgicos", "val": 3600.79, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500507109", "proc": "0415010012", "desc": "Outros Procedimentos Cirúrgicos", "val": 431.07, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "2287579", "aih": "3325500507120", "proc": "0415010012", "desc": "Outros Procedimentos Cirúrgicos", "val": 931.19, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506361", "proc": "0407020063", "desc": "Outros Procedimentos Cirúrgicos", "val": 2687.8, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506449", "proc": "0407020179", "desc": "Outros Procedimentos Cirúrgicos", "val": 3017.6, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506526", "proc": "0407020276", "desc": "Outros Procedimentos Cirúrgicos", "val": 363.9, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506658", "proc": "0407020403", "desc": "Outros Procedimentos Cirúrgicos", "val": 1469.79, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506746", "proc": "0407020403", "desc": "Outros Procedimentos Cirúrgicos", "val": 1485.79, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506394", "proc": "0407030026", "desc": "Colecistectomia", "val": 1992.68, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506416", "proc": "0407030026", "desc": "Colecistectomia", "val": 3136.06, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506548", "proc": "0407030026", "desc": "Colecistectomia", "val": 2008.68, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506647", "proc": "0407030026", "desc": "Colecistectomia", "val": 2008.68, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506328", "proc": "0407040161", "desc": "Outros Procedimentos Cirúrgicos", "val": 1290.38, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506262", "proc": "0409010090", "desc": "Outros Procedimentos Cirúrgicos", "val": 620.29, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506185", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 635.36, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506450", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 617.36, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506493", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 1175.75, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506537", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 1720.88, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506560", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 635.36, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506570", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 635.34, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506581", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 635.34, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506614", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 643.34, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506669", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 635.34, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506670", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 653.41, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506691", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 635.36, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506713", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 617.36, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506757", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 633.36, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506482", "proc": "0409010189", "desc": "Outros Procedimentos Cirúrgicos", "val": 554.0, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506119", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.15, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506120", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.15, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506130", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506141", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 1098.78, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506152", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.15, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506163", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 944.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506174", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506196", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506207", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506218", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 956.21, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506229", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.15, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506230", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506240", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506251", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 944.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506273", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506284", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 944.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506295", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 944.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "33500506306", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506317", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506339", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506340", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506350", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 944.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506372", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 944.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506383", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506427", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506438", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.15, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506460", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506471", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506504", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506559", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.15, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506592", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.15, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506603", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 952.15, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506625", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506636", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506702", "proc": "0409010596", "desc": "Outros Procedimentos Cirúrgicos", "val": 936.14, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506108", "proc": "0409030040", "desc": "Outros Procedimentos Cirúrgicos", "val": 1719.16, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506405", "proc": "0409030040", "desc": "Outros Procedimentos Cirúrgicos", "val": 1719.16, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506724", "proc": "0409030040", "desc": "Outros Procedimentos Cirúrgicos", "val": 1719.16, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506735", "proc": "0409030040", "desc": "Outros Procedimentos Cirúrgicos", "val": 1719.16, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506515", "proc": "0409040215", "desc": "Outros Procedimentos Cirúrgicos", "val": 256.97, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500506680", "proc": "0409040215", "desc": "Outros Procedimentos Cirúrgicos", "val": 256.97, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "09/2025", "cnes": "3002187", "aih": "3325500438095", "proc": "0415010012", "desc": "Outros Procedimentos Cirúrgicos", "val": 2202.03, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "10/2025", "cnes": "2287447", "aih": "3325500437490", "proc": "0403050154", "desc": "Outros Procedimentos Cirúrgicos", "val": 1524.18, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "10/2025", "cnes": "2287579", "aih": "3325500507032", "proc": "0412030012", "desc": "Outros Procedimentos Cirúrgicos", "val": 5582.23, "provider": "HOSPITAL FERREIRA MACHADO"}, {"competence": "10/2025", "cnes": "3002187", "aih": "3325500438117", "proc": "0409010170", "desc": "Outros Procedimentos Cirúrgicos", "val": 729.83, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "10/2025", "cnes": "3002187", "aih": "3325500438140", "proc": "0415010012", "desc": "Outros Procedimentos Cirúrgicos", "val": 3974.91, "provider": "HOSPITAL GERAL DE GUARUS"}, {"competence": "11/2025", "cnes": "2287447", "aih": "3325500626569", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6162.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "11/2025", "cnes": "2287447", "aih": "3325500626570", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6154.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "11/2025", "cnes": "2287447", "aih": "3325500626580", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6162.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "11/2025", "cnes": "2287447", "aih": "3325500626591", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6154.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "11/2025", "cnes": "2287447", "aih": "3325500626602", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6162.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "11/2025", "cnes": "2287447", "aih": "3325500626613", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6162.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "11/2025", "cnes": "2287447", "aih": "3325500626624", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6162.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "11/2025", "cnes": "2287447", "aih": "3325500626635", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6162.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "11/2025", "cnes": "2287447", "aih": "3325500626646", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6162.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500671108", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 841.48, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500671120", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 841.48, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500671130", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 849.48, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500671141", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 841.48, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500671152", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 841.48, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670283", "proc": "0407030026", "desc": "Colecistectomia", "val": 2041.46, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670437", "proc": "0407030026", "desc": "Colecistectomia", "val": 2041.46, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670536", "proc": "0407030026", "desc": "Colecistectomia", "val": 2041.46, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670635", "proc": "0407030026", "desc": "Colecistectomia", "val": 1045.12, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670668", "proc": "0407030026", "desc": "Colecistectomia", "val": 1085.9, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670690", "proc": "0407030026", "desc": "Colecistectomia", "val": 1045.12, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670855", "proc": "0407030026", "desc": "Colecistectomia", "val": 1045.12, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670866", "proc": "0407030026", "desc": "Colecistectomia", "val": 1085.9, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670965", "proc": "0407030026", "desc": "Colecistectomia", "val": 1045.12, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500671009", "proc": "0407030026", "desc": "Colecistectomia", "val": 1045.12, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500671020", "proc": "0407030026", "desc": "Colecistectomia", "val": 1045.12, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500671086", "proc": "0407030026", "desc": "Colecistectomia", "val": 1045.12, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670327", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 2033.68, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670415", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 2033.68, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670460", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 2033.68, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670569", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670591", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670679", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670712", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670723", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670734", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670745", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670767", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1082.01, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670778", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670833", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670900", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670954", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500671031", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1041.23, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500671042", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1385.94, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500671064", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1385.94, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670305", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 1385.94, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670360", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 645.97, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670525", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 645.97, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670701", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 645.97, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670800", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 483.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670998", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 442.99, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670570", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 442.99, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670646", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 442.99, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670657", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1082.01, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670811", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1082.01, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670492", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 2079.28, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670613", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 908.27, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670910", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 2118.5, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670932", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 1442.36, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287382", "aih": "3325500670943", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 1200.01, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "12/2025", "cnes": "2287447", "aih": "3325500670162", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6145.0, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "12/2025", "cnes": "2287447", "aih": "3325500670173", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6145.0, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "12/2025", "cnes": "2287447", "aih": "3325500670184", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6145.0, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "12/2025", "cnes": "2287447", "aih": "3325500670195", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6154.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "12/2025", "cnes": "2287447", "aih": "3325500670206", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6145.0, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "12/2025", "cnes": "2287447", "aih": "3325500670217", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6145.0, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "12/2025", "cnes": "2287447", "aih": "3325500670228", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6159.01, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "12/2025", "cnes": "2287447", "aih": "3325500670239", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6145.0, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "12/2025", "cnes": "2287447", "aih": "3325500670240", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6145.0, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "12/2025", "cnes": "2287447", "aih": "3325500670250", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 6145.0, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054570", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 3341.92, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054625", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 3341.92, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054691", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 3341.92, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054702", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 3349.92, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054801", "proc": "0407030026", "desc": "Colecistectomia", "val": 4034.14, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054823", "proc": "0407030026", "desc": "Colecistectomia", "val": 4034.14, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055120", "proc": "0407030026", "desc": "Colecistectomia", "val": 4034.14, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055142", "proc": "0407030026", "desc": "Colecistectomia", "val": 4034.14, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054780", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054790", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054889", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054988", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055110", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 1000.45, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055362", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 3977.8, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054526", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054560", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054592", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054603", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054614", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054680", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054735", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054746", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054890", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 2600.66, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055000", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 2559.88, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055252", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 2559.88, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055351", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 3261.88, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054768", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1747.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054944", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1747.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055131", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1747.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055208", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1747.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055307", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1747.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055330", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1747.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500055340", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1849.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054537", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9579.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054559", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 2529.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054636", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9579.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054713", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "01/2026", "cnes": "2287382", "aih": "3326500054911", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 7912.6, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088550", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 3349.92, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3320000008082", "proc": "0400020560", "desc": "Outros Procedimentos Cirúrgicos", "val": 3341.92, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088659", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 3349.92, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088670", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 3349.92, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088725", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 3349.92, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088736", "proc": "0406020566", "desc": "Outros Procedimentos Cirúrgicos", "val": 3341.92, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088549", "proc": "0406030022", "desc": "Outros Procedimentos Cirúrgicos", "val": 14537.81, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088660", "proc": "0406030022", "desc": "Outros Procedimentos Cirúrgicos", "val": 14177.79, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088770", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19237.74, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088780", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19295.89, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088791", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19321.29, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088802", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19243.78, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088813", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19295.89, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088835", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19203.0, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088846", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19243.78, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088868", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19295.89, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088879", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19308.59, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088880", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19295.89, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088901", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19237.74, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088923", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19243.78, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088945", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19295.89, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088978", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19308.59, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088989", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19321.29, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089000", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19308.59, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089011", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19295.89, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089022", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19255.11, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089033", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19321.29, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089121", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19295.89, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089132", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19255.11, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089143", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19267.81, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089154", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19278.52, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089176", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19295.89, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089187", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19321.29, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089198", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19295.89, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089231", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19278.52, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089242", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19295.89, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089253", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19321.29, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089264", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19255.11, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089275", "proc": "0407010122", "desc": "Outros Procedimentos Cirúrgicos", "val": 19321.29, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088769", "proc": "0407030026", "desc": "Colecistectomia", "val": 4034.14, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088824", "proc": "0407030026", "desc": "Colecistectomia", "val": 4034.14, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088912", "proc": "0407030026", "desc": "Colecistectomia", "val": 4034.14, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089077", "proc": "0407030026", "desc": "Colecistectomia", "val": 4034.14, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089088", "proc": "0407030026", "desc": "Colecistectomia", "val": 4034.14, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089099", "proc": "0407030026", "desc": "Colecistectomia", "val": 4034.14, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089220", "proc": "0407030026", "desc": "Colecistectomia", "val": 4034.14, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500054900", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088934", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088956", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088990", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089044", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089066", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089100", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089210", "proc": "0407030034", "desc": "Colecistectomia Videolaparoscópica", "val": 4018.58, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500054581", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500054658", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 9041.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088439", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 9041.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088440", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4041.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088461", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088483", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088494", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088527", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088560", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088615", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4095.84, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088626", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088648", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088714", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088758", "proc": "0407030255", "desc": "Colangiopancreatografia Retrógada Endoscópica Terapêutica", "val": 4047.06, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088890", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 2559.88, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089110", "proc": "0407040102", "desc": "Hernioplastia Inguinal (Unilateral)", "val": 2600.66, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500055021", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1747.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088857", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1849.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088967", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1747.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089055", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 2570.46, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089165", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1747.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500089209", "proc": "0407040129", "desc": "Hernioplastia Inguinal Bilateral", "val": 1747.96, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500054669", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088450", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088472", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088505", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088516", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9579.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088538", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088571", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088637", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088681", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9579.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088703", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9579.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287382", "aih": "3326500088747", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9579.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "02/2026", "cnes": "2287447", "aih": "3326500054471", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 12299.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "02/2026", "cnes": "2287447", "aih": "3326500054482", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 12302.7, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "02/2026", "cnes": "2287447", "aih": "3326500054493", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 12299.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "02/2026", "cnes": "2287447", "aih": "3326500054504", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 12299.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "02/2026", "cnes": "2287447", "aih": "3326500054515", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 12299.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "02/2026", "cnes": "2287447", "aih": "3326500089286", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 12302.7, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "02/2026", "cnes": "2287447", "aih": "3326500089297", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 12302.7, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "02/2026", "cnes": "2287447", "aih": "3326500089308", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 12302.7, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}, {"competence": "04/2026", "cnes": "2287382", "aih": "3326500228920", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 4327.2, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "04/2026", "cnes": "2287382", "aih": "3326500335862", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "04/2026", "cnes": "2287382", "aih": "3326500335873", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "04/2026", "cnes": "2287382", "aih": "3326500335961", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "04/2026", "cnes": "2287382", "aih": "3326500336049", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9579.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "04/2026", "cnes": "2287382", "aih": "3326500336082", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9587.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "04/2026", "cnes": "2287382", "aih": "3326500336093", "proc": "0415020034", "desc": "Outros Procedimentos com Cirurgias Sequenciais", "val": 9579.77, "provider": "SANTA CASA DE MISERICORDIA DE CAMPOS"}, {"competence": "04/2026", "cnes": "2287447", "aih": "3326500337226", "proc": "0407010386", "desc": "Esofagocoloplastia / Esofagojejunoplastia", "val": 12299.34, "provider": "HOSPITAL ESCOLA ALVARO ALVIM"}];
+
+        // Elementos DOM (inicializados no topo para evitar temporal dead zone)
+        const themeBtn = document.getElementById('themeBtn');
+        const compFilter = document.getElementById('compFilter');
+        const provFilter = document.getElementById('provFilter');
+        const searchInput = document.getElementById('searchInput');
+
+        // Safe localStorage wrapper for local file loading compatibility
+        function getLocalStorageItem(key, defaultValue) {
+            try {
+                return localStorage.getItem(key) || defaultValue;
+            } catch (e) {
+                return defaultValue;
+            }
+        }
+        function setLocalStorageItem(key, value) {
+            try {
+                localStorage.setItem(key, value);
+            } catch (e) {
+                // Ignore errors
+            }
+        }
+
+        // Configurações Globais
+        let currentTheme = getLocalStorageItem('theme', 'light');
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        updateThemeIcon();
+        
+        // Gráficos (instâncias)
+        let trendChart = null;
+        let shareChart = null;
+        let countChart = null;
+        
+        // Paginação
+        let currentPage = 1;
+        const rowsPerPage = 10;
+        let filteredData = [...rawData];
+
+        // Alternar Tema
+        themeBtn.addEventListener('click', () => {
+            currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', currentTheme);
+            setLocalStorageItem('theme', currentTheme);
+            updateThemeIcon();
+            updateCharts();
+        });
+
+        function updateThemeIcon() {
+            const icon = themeBtn.querySelector('i');
+            if (currentTheme === 'dark') {
+                icon.className = 'fa-solid fa-sun';
+                themeBtn.style.background = '#fef3c7';
+                themeBtn.style.color = '#d97706';
+            } else {
+                icon.className = 'fa-solid fa-moon';
+                themeBtn.style.background = '#ccfbf1';
+                themeBtn.style.color = '#0d9488';
+            }
+        }
+
+        // Popular Filtros
+        function initFilters() {
+            const comps = [...new Set(rawData.map(r => r.competence))].sort();
+            const provs = [...new Set(rawData.map(r => r.provider))].sort();
+            
+            comps.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                compFilter.appendChild(opt);
+            });
+            
+            provs.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p;
+                opt.textContent = p.length > 40 ? p.substring(0, 40) + '...' : p;
+                provFilter.appendChild(opt);
+            });
+        }
+
+        // Atualizar KPIs
+        function updateKPIs() {
+            const proceduresCount = filteredData.length;
+            const totalBilling = filteredData.reduce((sum, r) => sum + r.val, 0);
+            const averageValue = proceduresCount > 0 ? totalBilling / proceduresCount : 0;
+            const activeProvs = [...new Set(filteredData.map(r => r.provider))].length;
+            
+            document.getElementById('kpiProcedures').textContent = proceduresCount.toLocaleString('pt-BR');
+            document.getElementById('kpiBilling').textContent = 'R$ ' + totalBilling.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('kpiAverage').textContent = 'R$ ' + averageValue.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('kpiProviders').textContent = activeProvs.toLocaleString('pt-BR');
+        }
+
+        // Atualizar Tabela com Filtro, Busca e Paginação
+        function updateTable() {
+            const searchVal = searchInput.value.toLowerCase().trim();
+            filteredData = rawData.filter(r => {
+                const matchesComp = compFilter.value === 'all' || r.competence === compFilter.value;
+                const matchesProv = provFilter.value === 'all' || r.provider === provFilter.value;
+                
+                const matchesSearch = !searchVal || 
+                    r.aih.toLowerCase().includes(searchVal) || 
+                    r.proc.toLowerCase().includes(searchVal) || 
+                    r.provider.toLowerCase().includes(searchVal) ||
+                    r.desc.toLowerCase().includes(searchVal);
+                    
+                return matchesComp && matchesProv && matchesSearch;
+            });
+            
+            // Paginar
+            const totalRows = filteredData.length;
+            const totalPages = Math.ceil(totalRows / rowsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            
+            const startIdx = (currentPage - 1) * rowsPerPage;
+            const endIdx = Math.min(startIdx + rowsPerPage, totalRows);
+            
+            const pageData = filteredData.slice(startIdx, endIdx);
+            
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            
+            if (pageData.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 2rem;"><i class="fa-regular fa-folder-open" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i> Nenhum procedimento encontrado com os filtros selecionados.</td></tr>`;
+            } else {
+                pageData.forEach(r => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${r.competence}</td>
+                        <td><strong>${r.provider}</strong></td>
+                        <td><code>${r.aih}</code></td>
+                        <td><span class="badge-proc">${r.proc}</span></td>
+                        <td>${r.desc}</td>
+                        <td style="text-align: right; font-weight: 600;">R$ ${r.val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            }
+            
+            // Atualizar paginação info
+            document.getElementById('paginationInfo').textContent = totalRows > 0 
+                ? `Mostrando ${startIdx + 1} a ${endIdx} de ${totalRows} registros`
+                : 'Mostrando 0 a 0 de 0 registros';
+                
+            // Renderizar botões de paginação
+            const paginationButtons = document.getElementById('paginationButtons');
+            paginationButtons.innerHTML = '';
+            
+            const prevBtn = document.createElement('button');
+            prevBtn.className = 'page-btn';
+            prevBtn.innerHTML = '<i class="fa-solid fa-angle-left"></i>';
+            prevBtn.disabled = currentPage === 1;
+            prevBtn.addEventListener('click', () => {
+                currentPage--;
+                updateTable();
+            });
+            paginationButtons.appendChild(prevBtn);
+            
+            // Botões numéricos resumidos
+            const maxVisible = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+            if (endPage - startPage + 1 < maxVisible) {
+                startPage = Math.max(1, endPage - maxVisible + 1);
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                const btn = document.createElement('button');
+                btn.className = `page-btn ${i === currentPage ? 'active' : ''}`;
+                btn.textContent = i;
+                btn.addEventListener('click', () => {
+                    currentPage = i;
+                    updateTable();
+                });
+                paginationButtons.appendChild(btn);
+            }
+            
+            const nextBtn = document.createElement('button');
+            nextBtn.className = 'page-btn';
+            nextBtn.innerHTML = '<i class="fa-solid fa-angle-right"></i>';
+            nextBtn.disabled = currentPage === totalPages;
+            nextBtn.addEventListener('click', () => {
+                currentPage++;
+                updateTable();
+            });
+            paginationButtons.appendChild(nextBtn);
+        }
+
+        // Configuração e Atualização dos Gráficos
+        function updateCharts() {
+            if (typeof Chart === 'undefined') {
+                console.warn("Chart.js não está carregado. Os gráficos não puderam ser exibidos.");
+                return;
+            }
+            
+            const fontColor = currentTheme === 'dark' ? '#94a3b8' : '#64748b';
+            const gridColor = currentTheme === 'dark' ? '#1f2937' : '#e2e8f0';
+            
+            // 1. Faturamento Mensal (Linha do Tempo)
+            const billingByComp = {};
+            filteredData.forEach(r => {
+                billingByComp[r.competence] = (billingByComp[r.competence] || 0) + r.val;
+            });
+            const compLabels = Object.keys(billingByComp).sort();
+            const compValues = compLabels.map(l => billingByComp[l]);
+            
+            const trendCanvas = document.getElementById('trendChart');
+            if (trendCanvas) {
+                const trendCtx = trendCanvas.getContext('2d');
+                if (trendCtx) {
+                    if (trendChart) trendChart.destroy();
+                    trendChart = new Chart(trendCtx, {
+                        type: 'line',
+                        data: {
+                            labels: compLabels,
+                            datasets: [{
+                                label: 'Faturamento Total (R$)',
+                                data: compValues,
+                                borderColor: '#0d9488',
+                                backgroundColor: 'rgba(13, 148, 136, 0.1)',
+                                fill: true,
+                                tension: 0.3,
+                                borderWidth: 3,
+                                pointBackgroundColor: '#0d9488',
+                                pointBorderColor: '#ffffff',
+                                pointBorderWidth: 2,
+                                pointRadius: 6,
+                                pointHoverRadius: 8
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            return 'Faturamento: R$ ' + context.raw.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { color: gridColor },
+                                    ticks: { color: fontColor }
+                                },
+                                y: {
+                                    grid: { color: gridColor },
+                                    ticks: { 
+                                        color: fontColor,
+                                        callback: function(value) {
+                                            return 'R$ ' + value.toLocaleString('pt-BR', { notation: 'compact' });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+            
+            // 2. Participação no Faturamento por Prestador (Rosca)
+            const billingByProv = {};
+            filteredData.forEach(r => {
+                billingByProv[r.provider] = (billingByProv[r.provider] || 0) + r.val;
+            });
+            const provLabels = Object.keys(billingByProv).sort((a,b) => billingByProv[b] - billingByProv[a]);
+            const provValues = provLabels.map(l => billingByProv[l]);
+            
+            const chartColors = [
+                '#0d9488', '#2563eb', '#8b5cf6', '#d97706', '#ec4899', 
+                '#10b981', '#f59e0b', '#3b82f6', '#6366f1', '#a855f7'
+            ];
+            
+            const shareCanvas = document.getElementById('shareChart');
+            if (shareCanvas) {
+                const shareCtx = shareCanvas.getContext('2d');
+                if (shareCtx) {
+                    if (shareChart) shareChart.destroy();
+                    shareChart = new Chart(shareCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: provLabels.map(l => l.length > 25 ? l.substring(0, 25) + '...' : l),
+                            datasets: [{
+                                data: provValues,
+                                backgroundColor: chartColors,
+                                borderWidth: currentTheme === 'dark' ? 2 : 1,
+                                borderColor: currentTheme === 'dark' ? '#111827' : '#ffffff'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'right',
+                                    labels: {
+                                        color: fontColor,
+                                        font: { family: 'Outfit', size: 11 }
+                                    }
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            const val = context.raw;
+                                            const total = context.dataset.data.reduce((a,b) => a+b, 0);
+                                            const pct = ((val / total) * 100).toFixed(1);
+                                            return context.label + ': R$ ' + val.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + ' (' + pct + '%)';
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+            
+            // 3. Quantidade de Procedimentos por Prestador (Barras)
+            const countByProv = {};
+            filteredData.forEach(r => {
+                countByProv[r.provider] = (countByProv[r.provider] || 0) + 1;
+            });
+            const provCountLabels = Object.keys(countByProv).sort((a,b) => countByProv[b] - countByProv[a]);
+            const provCountValues = provCountLabels.map(l => countByProv[l]);
+            
+            const countCanvas = document.getElementById('countChart');
+            if (countCanvas) {
+                const countCtx = countCanvas.getContext('2d');
+                if (countCtx) {
+                    if (countChart) countChart.destroy();
+                    countChart = new Chart(countCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: provCountLabels.map(l => l.length > 20 ? l.substring(0, 20) + '...' : l),
+                            datasets: [{
+                                label: 'Qtd. Procedimentos',
+                                data: provCountValues,
+                                backgroundColor: '#8b5cf6',
+                                borderRadius: 8,
+                                maxBarThickness: 45
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { color: fontColor }
+                                },
+                                y: {
+                                    grid: { color: gridColor },
+                                    ticks: { color: fontColor, stepSize: 1 }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        // Listener dos Filtros
+        compFilter.addEventListener('change', () => {
+            currentPage = 1;
+            updateTable();
+            updateKPIs();
+            updateCharts();
+        });
+        
+        provFilter.addEventListener('change', () => {
+            currentPage = 1;
+            updateTable();
+            updateKPIs();
+            updateCharts();
+        });
+        
+        searchInput.addEventListener('input', () => {
+            currentPage = 1;
+            updateTable();
+            updateKPIs();
+            updateCharts();
+        });
+        
+        // Inicializar aplicação
+        initFilters();
+        updateTable();
+        updateKPIs();
+        updateCharts();
+
+    </script>
+</body>
+</html>
